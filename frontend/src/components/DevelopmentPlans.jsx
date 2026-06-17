@@ -1,3 +1,8 @@
+// ============================================================
+// Development Plans Component
+// Allows managers to create, monitor and manage employee
+// development goals, progress and career growth plans.
+// ============================================================
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -14,7 +19,9 @@ import {
   BookOpen,
 } from "lucide-react";
 
-function DevelopmentPlans() {
+// Component state used for development plan records,
+// searching, filtering, editing and form management.
+function DevelopmentPlans({ refreshEmployeeRatings }) {
   const [plans, setPlans] = useState([]);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -29,10 +36,11 @@ function DevelopmentPlans() {
     target_date: "",
   });
 
+  // Load development plan records when the component is first rendered.
   useEffect(() => {
     loadPlans();
   }, []);
-
+// Retrieves development plan data from the FastAPI backend.
   const loadPlans = async () => {
     try {
       const response = await axios.get("http://127.0.0.1:8000/development-plans");
@@ -51,7 +59,8 @@ function DevelopmentPlans() {
 
     return matchesSearch && matchesStatus;
   });
-
+// Calculates development plan metrics displayed
+// in the dashboard summary cards.
   const averageProgress =
     plans.length > 0
       ? Math.round(
@@ -105,6 +114,7 @@ function DevelopmentPlans() {
 
   const handleEdit = (plan) => {
     setSelectedPlan(plan);
+
     setFormData({
       employee: plan.employee,
       goal: plan.goal,
@@ -115,6 +125,8 @@ function DevelopmentPlans() {
     });
   };
 
+  // Creates a new development plan or updates an existing
+// plan depending on whether edit mode is active.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -143,16 +155,21 @@ function DevelopmentPlans() {
       });
 
       setSelectedPlan(null);
-      loadPlans();
+
+      await loadPlans();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error saving development plan:", error);
     }
   };
-
+// Deletes a development plan record and refreshes
+// the displayed development plan data.
   const deletePlan = async (id) => {
     try {
       await axios.delete(`http://127.0.0.1:8000/development-plans/${id}`);
-      loadPlans();
+
+      await loadPlans();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error deleting development plan:", error);
     }

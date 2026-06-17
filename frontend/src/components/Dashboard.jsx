@@ -1,9 +1,17 @@
+// ============================================================
+// Dashboard Component
+// Displays key employee performance metrics and summary
+// information for quick management insights.
+// ============================================================
+
 function Dashboard() {
   return (
     <div className="dashboard">
+      {/* Dashboard heading and overview description */}
       <h1>Employee Performance Dashboard</h1>
       <p>Track employee performance, development plans, skills and training.</p>
 
+      {/* Summary metric cards */}
       <div className="cards">
         <div className="card">
           <h3>Total Employees</h3>
@@ -29,4 +37,5 @@ function Dashboard() {
   );
 }
 
+// Export component for use throughout the application.
 export default Dashboard;

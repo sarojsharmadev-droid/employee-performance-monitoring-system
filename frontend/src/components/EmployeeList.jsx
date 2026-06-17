@@ -10,13 +10,22 @@ import {
   Trash2,
 } from "lucide-react";
 
-function EmployeeList({ employees, editEmployee, deleteEmployee }) {
+// ============================================================
+// Employee List Component
+// Displays employee information, performance ratings,
+// status details and employee management actions.
+// ============================================================
+function EmployeeList({ employees, editEmployee, deleteEmployee, role }) {
+  // Stores the employee search term used to filter records.
   const [search, setSearch] = useState("");
 
+  // Filters employees based on the search text entered by the user.
   const filteredEmployees = employees.filter((employee) =>
     employee.name.toLowerCase().includes(search.toLowerCase())
   );
 
+  // Helper functions used for employee display information
+  // and visual styling throughout the employee table.
   const getInitials = (name) =>
     name
       .split(" ")
@@ -39,6 +48,8 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
     return <Building2 size={20} />;
   };
 
+  // Returns the appropriate status badge styling based
+  // on the employee's current performance status.
   const getStatusClass = (status) => {
     const lowerStatus = status.toLowerCase();
 
@@ -56,6 +67,8 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
     return "status-pill status-gray";
   };
 
+  // Render employee search, performance information
+  // and role-based management controls.
   return (
     <div className="employee-section modern-section">
       <div className="section-title-row">
@@ -65,7 +78,11 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
 
         <div>
           <h2>Employees</h2>
-          <p>View and manage all employees in your organization.</p>
+          <p>
+            {role === "Admin"
+              ? "View and manage all employees in your organization."
+              : "View employee information."}
+          </p>
         </div>
 
         <div className="modern-search-box">
@@ -86,7 +103,7 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
             <th>Department</th>
             <th>Performance Rating</th>
             <th>Status</th>
-            <th>Action</th>
+            {role === "Admin" && <th>Action</th>}
           </tr>
         </thead>
 
@@ -116,10 +133,23 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
               </td>
 
               <td>
-                <span className="rating-badge">
-                  <Star size={17} fill="currentColor" />
-                  {employee.rating} / 5
-                </span>
+                <div className="rating-summary">
+                  <span className="rating-badge">
+                    <Star size={17} fill="currentColor" />
+
+                    {employee.rating === 0
+                      ? "N/A"
+                      : `${employee.rating} / 5`}
+                  </span>
+
+                  <small>
+                    Score: {employee.calculated_score}%
+                  </small>
+
+                  <small>
+                    {employee.performance_label}
+                  </small>
+                </div>
               </td>
 
               <td>
@@ -128,23 +158,25 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
                 </span>
               </td>
 
-              <td>
-                <button
-                  className="modern-edit-btn"
-                  onClick={() => editEmployee(employee)}
-                >
-                  <Pencil size={16} />
-                  Edit
-                </button>
+              {role === "Admin" && (
+                <td>
+                  <button
+                    className="modern-edit-btn"
+                    onClick={() => editEmployee(employee)}
+                  >
+                    <Pencil size={16} />
+                    Edit
+                  </button>
 
-                <button
-                  className="modern-delete-btn"
-                  onClick={() => deleteEmployee(employee.id)}
-                >
-                  <Trash2 size={16} />
-                  Delete
-                </button>
-              </td>
+                  <button
+                    className="modern-delete-btn"
+                    onClick={() => deleteEmployee(employee.id)}
+                  >
+                    <Trash2 size={16} />
+                    Delete
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -157,4 +189,5 @@ function EmployeeList({ employees, editEmployee, deleteEmployee }) {
   );
 }
 
+// Export component for use throughout the application.
 export default EmployeeList;

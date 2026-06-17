@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
+// Component used by administrators to add and update employee records.
+function ReviewForm({ addEmployee, updateEmployee, selectedEmployee, role }) {
   const [formData, setFormData] = useState({
     name: "",
     department: "",
@@ -8,6 +9,12 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
     status: "",
   });
 
+  // Restrict access so only Admin users can view and use this form.
+  if (role !== "Admin") {
+    return null;
+  }
+
+  // Populate form fields when an employee is selected for editing.
   useEffect(() => {
     if (selectedEmployee) {
       setFormData({
@@ -19,6 +26,7 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
     }
   }, [selectedEmployee]);
 
+  // Update form state whenever an input field changes.
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -26,10 +34,16 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
     });
   };
 
+  // Validate form data and either create or update an employee record.
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.name || !formData.department || !formData.rating || !formData.status) {
+    if (
+      !formData.name ||
+      !formData.department ||
+      !formData.rating ||
+      !formData.status
+    ) {
       alert("Please fill all fields");
       return;
     }
@@ -46,6 +60,7 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
       });
     }
 
+    // Reset form after successful submission.
     setFormData({
       name: "",
       department: "",
@@ -58,6 +73,7 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
     <div className="form-section">
       <h2>{selectedEmployee ? "Update Employee" : "Add Employee"}</h2>
 
+      {/* Form used to capture employee information */}
       <form className="employee-form" onSubmit={handleSubmit}>
         <input
           type="text"
@@ -101,4 +117,5 @@ function ReviewForm({ addEmployee, updateEmployee, selectedEmployee }) {
   );
 }
 
+// Export component for use in the employee management module.
 export default ReviewForm;

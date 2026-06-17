@@ -14,7 +14,8 @@ import {
   BookOpen,
 } from "lucide-react";
 
-function TrainingRecords() {
+// Component for managing employee training records and learning progress.
+function TrainingRecords({ refreshEmployeeRatings }) {
   const [trainings, setTrainings] = useState([]);
   const [selectedTraining, setSelectedTraining] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,10 +28,12 @@ function TrainingRecords() {
     status: "",
   });
 
+  // Load training records when the component is first rendered.
   useEffect(() => {
     loadTrainings();
   }, []);
 
+  // Retrieve all training records from the backend API.
   const loadTrainings = async () => {
     try {
       const response = await axios.get("http://127.0.0.1:8000/training-records");
@@ -40,6 +43,7 @@ function TrainingRecords() {
     }
   };
 
+  // Calculate training metrics for dashboard summary cards.
   const completedTrainings = trainings.filter(
     (training) => training.status.toLowerCase() === "completed"
   ).length;
@@ -53,16 +57,19 @@ function TrainingRecords() {
       ? Math.round((completedTrainings / trainings.length) * 100)
       : 0;
 
+  // Apply employee name and status filters to the training list.
   const filteredTrainings = trainings.filter((training) => {
     const matchesSearch = training.employee
       .toLowerCase()
       .includes(searchTerm.toLowerCase());
 
-    const matchesStatus = statusFilter === "" || training.status === statusFilter;
+    const matchesStatus =
+      statusFilter === "" || training.status === statusFilter;
 
     return matchesSearch && matchesStatus;
   });
 
+  // Generate employee initials and email for display purposes.
   const getInitials = (name) =>
     name
       .split(" ")
@@ -73,6 +80,7 @@ function TrainingRecords() {
   const getEmail = (name) =>
     `${name.toLowerCase().replaceAll(" ", ".")}@example.com`;
 
+  // Apply visual status styling based on training completion state.
   const getStatusClass = (status) => {
     const lower = status.toLowerCase();
 
@@ -87,6 +95,7 @@ function TrainingRecords() {
     return "status-pill status-gray";
   };
 
+  // Update form state whenever the user modifies an input field.
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -94,6 +103,7 @@ function TrainingRecords() {
     });
   };
 
+  // Populate the form with an existing training record for editing.
   const handleEdit = (training) => {
     setSelectedTraining(training);
 
@@ -105,6 +115,7 @@ function TrainingRecords() {
     });
   };
 
+  // Create a new training record or update an existing one.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -126,16 +137,21 @@ function TrainingRecords() {
       });
 
       setSelectedTraining(null);
-      loadTrainings();
+
+      await loadTrainings();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error saving training record:", error);
     }
   };
 
+  // Delete a training record and refresh employee ratings.
   const deleteTraining = async (id) => {
     try {
       await axios.delete(`http://127.0.0.1:8000/training-records/${id}`);
-      loadTrainings();
+
+      await loadTrainings();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error deleting training record:", error);
     }
@@ -150,11 +166,16 @@ function TrainingRecords() {
           </div>
 
           <div>
-            <h2>{selectedTraining ? "Update Training Record" : "Training Records"}</h2>
+            <h2>
+              {selectedTraining
+                ? "Update Training Record"
+                : "Training Records"}
+            </h2>
             <p>Add and track employee learning and training completion.</p>
           </div>
         </div>
 
+        {/* Form used to create and update employee training records */}
         <form className="modern-form-grid" onSubmit={handleSubmit}>
           <div className="input-group">
             <label>Employee Name</label>
@@ -199,7 +220,11 @@ function TrainingRecords() {
 
           <div className="input-group">
             <label>Status</label>
-            <select name="status" value={formData.status} onChange={handleChange}>
+            <select
+              name="status"
+              value={formData.status}
+              onChange={handleChange}
+            >
               <option value="">Select status</option>
               <option value="Completed">Completed</option>
               <option value="In Progress">In Progress</option>
@@ -212,6 +237,7 @@ function TrainingRecords() {
         </form>
       </div>
 
+      {/* Summary cards displaying key training statistics */}
       <div className="cards">
         <div className="card blue-card">
           <div className="metric-icon">
@@ -258,7 +284,9 @@ function TrainingRecords() {
 
           <div>
             <h2>Training Record List</h2>
-            <p>View employee courses, completion status, and training progress.</p>
+            <p>
+              View employee courses, completion status, and training progress.
+            </p>
           </div>
 
           <div className="modern-search-box">
@@ -282,6 +310,7 @@ function TrainingRecords() {
           </select>
         </div>
 
+        {/* Table displaying filtered training records */}
         <table className="modern-table">
           <thead>
             <tr>
@@ -347,11 +376,13 @@ function TrainingRecords() {
         </table>
 
         <div className="table-footer">
-          Showing 1 to {filteredTrainings.length} of {trainings.length} training records
+          Showing 1 to {filteredTrainings.length} of {trainings.length} training
+          records
         </div>
       </div>
     </div>
   );
 }
 
+// Export component for use throughout the application.
 export default TrainingRecords;

@@ -1,3 +1,9 @@
+// ============================================================
+// Competencies Management Component
+// Allows administrators and managers to create, update,
+// delete and analyse employee competency records.
+// ============================================================
+
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -14,7 +20,9 @@ import {
   BarChart3,
 } from "lucide-react";
 
-function Competencies() {
+// Component state used for competency records,
+// filtering, editing and form management.
+function Competencies({ refreshEmployeeRatings }) {
   const [competencies, setCompetencies] = useState([]);
   const [selectedCompetency, setSelectedCompetency] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -27,11 +35,11 @@ function Competencies() {
     level: "",
     gap: "",
   });
-
+// Load competency records when the component is first rendered.
   useEffect(() => {
     loadCompetencies();
   }, []);
-
+// Retrieves competency data from the FastAPI backend.
   const loadCompetencies = async () => {
     try {
       const response = await axios.get("http://127.0.0.1:8000/competencies");
@@ -51,7 +59,7 @@ function Competencies() {
 
     return matchesSearch && matchesGap && matchesLevel;
   });
-
+// Calculates competency metrics displayed in dashboard cards.
   const skillDistribution = competencies.reduce((acc, item) => {
     acc[item.skill] = (acc[item.skill] || 0) + 1;
     return acc;
@@ -113,7 +121,8 @@ function Competencies() {
       gap: competency.gap,
     });
   };
-
+// Creates a new competency record or updates an existing
+// record depending on whether edit mode is active.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -135,16 +144,20 @@ function Competencies() {
       });
 
       setSelectedCompetency(null);
-      loadCompetencies();
+
+      await loadCompetencies();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error saving competency:", error);
     }
   };
-
+// Deletes a competency record and refreshes the displayed data.
   const deleteCompetency = async (id) => {
     try {
       await axios.delete(`http://127.0.0.1:8000/competencies/${id}`);
-      loadCompetencies();
+
+      await loadCompetencies();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error deleting competency:", error);
     }

@@ -15,7 +15,16 @@ import {
   BarChart3,
 } from "lucide-react";
 
-function PerformanceReviews() {
+// ============================================================
+// Performance Reviews Component
+// Manages employee performance reviews and project outcomes.
+// Supports role-based actions, review filtering and rating refresh.
+// ============================================================
+function PerformanceReviews({ role, refreshEmployeeRatings }) {
+  // Checks whether the logged-in user has permission to manage records.
+  const canManage = role === "Admin" || role === "Manager";
+
+  // State used for filtering, review records and selected edit records.
   const [ratingFilter, setRatingFilter] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [reviews, setReviews] = useState([]);
@@ -23,6 +32,7 @@ function PerformanceReviews() {
   const [projectSummary, setProjectSummary] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
 
+  // Form state for creating or updating performance reviews.
   const [formData, setFormData] = useState({
     employee: "",
     review_date: "",
@@ -30,6 +40,7 @@ function PerformanceReviews() {
     feedback: "",
   });
 
+  // Form state for creating or updating project outcome records.
   const [projectFormData, setProjectFormData] = useState({
     employee: "",
     project: "",
@@ -37,10 +48,12 @@ function PerformanceReviews() {
     comments: "",
   });
 
+  // Load performance reviews when the component first renders.
   useEffect(() => {
     loadReviews();
   }, []);
 
+  // Retrieves all performance review records from the backend API.
   const loadReviews = async () => {
     try {
       const response = await axios.get("http://127.0.0.1:8000/performance-reviews");
@@ -50,6 +63,7 @@ function PerformanceReviews() {
     }
   };
 
+  // Loads project outcomes and summary data for the selected employee.
   const loadProjectSummary = async (employeeName) => {
     try {
       const response = await axios.get(
@@ -69,20 +83,26 @@ function PerformanceReviews() {
     }
   };
 
+  // Returns the user from project summary view back to review history.
   const backToReviewHistory = () => {
     setProjectSummary(null);
     setSelectedProject(null);
   };
 
+  // Updates performance review form fields as the user types.
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
+  // Updates project outcome form fields as the user types.
   const handleProjectChange = (e) => {
     setProjectFormData({ ...projectFormData, [e.target.name]: e.target.value });
   };
 
+  // Loads a selected performance review into the form for editing.
   const handleEdit = (review) => {
+    if (!canManage) return;
+
     setSelectedReview(review);
     setProjectSummary(null);
 
@@ -94,8 +114,11 @@ function PerformanceReviews() {
     });
   };
 
+  // Creates a new review or updates an existing review.
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!canManage) return;
 
     const reviewData = {
       ...formData,
@@ -120,22 +143,30 @@ function PerformanceReviews() {
       });
 
       setSelectedReview(null);
-      loadReviews();
+      await loadReviews();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error saving review:", error);
     }
   };
 
+  // Deletes a performance review and refreshes employee ratings.
   const deleteReview = async (id) => {
+    if (!canManage) return;
+
     try {
       await axios.delete(`http://127.0.0.1:8000/performance-reviews/${id}`);
-      loadReviews();
+      await loadReviews();
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error deleting review:", error);
     }
   };
 
+  // Loads a selected project outcome into the form for editing.
   const handleProjectEdit = (project) => {
+    if (!canManage) return;
+
     setSelectedProject(project);
 
     setProjectFormData({
@@ -146,8 +177,11 @@ function PerformanceReviews() {
     });
   };
 
+  // Creates or updates project outcome records for an employee.
   const handleProjectSubmit = async (e) => {
     e.preventDefault();
+
+    if (!canManage) return;
 
     try {
       if (selectedProject) {
@@ -169,22 +203,28 @@ function PerformanceReviews() {
       });
 
       setSelectedProject(null);
-      loadProjectSummary(employeeName);
+      await loadProjectSummary(employeeName);
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error saving project outcome:", error);
     }
   };
 
+  // Deletes a project outcome and reloads the employee project summary.
   const deleteProject = async (id) => {
+    if (!canManage) return;
+
     try {
       const employeeName = projectSummary.summary.employee;
       await axios.delete(`http://127.0.0.1:8000/project-outcomes/${id}`);
-      loadProjectSummary(employeeName);
+      await loadProjectSummary(employeeName);
+      refreshEmployeeRatings?.();
     } catch (error) {
       console.error("Error deleting project outcome:", error);
     }
   };
 
+  // Generates initials used in employee avatar displays.
   const getInitials = (name) =>
     name
       .split(" ")
@@ -192,9 +232,11 @@ function PerformanceReviews() {
       .join("")
       .toUpperCase();
 
+  // Generates a simple email format from employee name.
   const getEmail = (name) =>
     `${name.toLowerCase().replaceAll(" ", ".")}@example.com`;
 
+  // Returns badge styling based on review risk level.
   const getRiskClass = (riskLevel) => {
     const lower = riskLevel.toLowerCase();
 
@@ -203,6 +245,7 @@ function PerformanceReviews() {
     return "status-pill status-red";
   };
 
+  // Filters reviews by employee search term and selected rating.
   const filteredReviews = reviews.filter((review) => {
     const matchesSearch = review.employee
       .toLowerCase()
@@ -218,86 +261,89 @@ function PerformanceReviews() {
     <div className="review-section">
       {!projectSummary && (
         <>
-          <div className="modern-form-card">
-            <div className="section-title-row">
-              <div className="section-title-icon">
-                <ClipboardCheck size={28} />
+          {canManage && (
+            <div className="modern-form-card">
+              <div className="section-title-row">
+                <div className="section-title-icon">
+                  <ClipboardCheck size={28} />
+                </div>
+
+                <div>
+                  <h2>
+                    {selectedReview
+                      ? "Update Performance Review"
+                      : "Performance Reviews"}
+                  </h2>
+                  <p>Add a new performance review for an employee.</p>
+                </div>
               </div>
 
-              <div>
-                <h2>
-                  {selectedReview
-                    ? "Update Performance Review"
-                    : "Performance Reviews"}
-                </h2>
-                <p>Add a new performance review for an employee.</p>
-              </div>
+              <form className="modern-form-grid" onSubmit={handleSubmit}>
+                <div className="input-group">
+                  <label>Employee Name</label>
+                  <div className="input-with-icon">
+                    <User size={18} />
+                    <input
+                      type="text"
+                      name="employee"
+                      placeholder="Enter employee name"
+                      value={formData.employee}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group">
+                  <label>Review Date</label>
+                  <div className="input-with-icon">
+                    <Calendar size={18} />
+                    <input
+                      type="date"
+                      name="review_date"
+                      value={formData.review_date}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                <div className="input-group">
+                  <label>Rating (1-5)</label>
+                  <div className="input-with-icon">
+                    <Star size={18} />
+                    <input
+                      type="number"
+                      name="rating"
+                      placeholder="Select rating"
+                      min="1"
+                      max="5"
+                      value={formData.rating}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                 <div className="input-group">
+                  <label>Manager Feedback</label>
+                  <div className="input-with-icon">
+                    <MessageSquare size={18} />
+                    <input
+                      type="text"
+                      name="feedback"
+                      placeholder="Enter feedback"
+                      value={formData.feedback}
+                      onChange={handleChange}
+                    />
+                  </div>
+                </div>
+
+                <button type="submit" className="primary-action-btn">
+                  + {selectedReview ? "Update Review" : "Add Review"}
+                </button>
+              </form>
             </div>
+          )}
 
-            <form className="modern-form-grid" onSubmit={handleSubmit}>
-              <div className="input-group">
-                <label>Employee Name</label>
-                <div className="input-with-icon">
-                  <User size={18} />
-                  <input
-                    type="text"
-                    name="employee"
-                    placeholder="Enter employee name"
-                    value={formData.employee}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>Review Date</label>
-                <div className="input-with-icon">
-                  <Calendar size={18} />
-                  <input
-                    type="date"
-                    name="review_date"
-                    value={formData.review_date}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>Rating (1-5)</label>
-                <div className="input-with-icon">
-                  <Star size={18} />
-                  <input
-                    type="number"
-                    name="rating"
-                    placeholder="Select rating"
-                    min="1"
-                    max="5"
-                    value={formData.rating}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label>Manager Feedback</label>
-                <div className="input-with-icon">
-                  <MessageSquare size={18} />
-                  <input
-                    type="text"
-                    name="feedback"
-                    placeholder="Enter feedback"
-                    value={formData.feedback}
-                    onChange={handleChange}
-                  />
-                </div>
-              </div>
-
-              <button type="submit" className="primary-action-btn">
-                + {selectedReview ? "Update Review" : "Add Review"}
-              </button>
-            </form>
-          </div>
-
+          {/* Review history table with search, rating filter and role-based actions */}
           <div className="employee-section modern-section">
             <div className="section-title-row">
               <div className="section-title-icon">
@@ -306,7 +352,11 @@ function PerformanceReviews() {
 
               <div>
                 <h2>Review History</h2>
-                <p>View and manage all performance reviews.</p>
+                <p>
+                  {canManage
+                    ? "View and manage all performance reviews."
+                    : "View performance review history."}
+                </p>
               </div>
 
               <div className="modern-search-box">
@@ -341,7 +391,7 @@ function PerformanceReviews() {
                   <th>Rating</th>
                   <th>Risk Level</th>
                   <th>Manager Feedback</th>
-                  <th>Action</th>
+                  {canManage && <th>Action</th>}
                 </tr>
               </thead>
 
@@ -381,23 +431,25 @@ function PerformanceReviews() {
 
                     <td>{review.feedback}</td>
 
-                    <td>
-                      <button
-                        className="modern-edit-btn"
-                        onClick={() => handleEdit(review)}
-                      >
-                        <Pencil size={16} />
-                        Edit
-                      </button>
+                    {canManage && (
+                      <td>
+                        <button
+                          className="modern-edit-btn"
+                          onClick={() => handleEdit(review)}
+                        >
+                          <Pencil size={16} />
+                          Edit
+                        </button>
 
-                      <button
-                        className="modern-delete-btn"
-                        onClick={() => deleteReview(review.id)}
-                      >
-                        <Trash2 size={16} />
-                        Delete
-                      </button>
-                    </td>
+                        <button
+                          className="modern-delete-btn"
+                          onClick={() => deleteReview(review.id)}
+                        >
+                          <Trash2 size={16} />
+                          Delete
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -410,6 +462,7 @@ function PerformanceReviews() {
         </>
       )}
 
+      {/* Project performance summary view shown after selecting an employee */}
       {projectSummary && (
         <div className="employee-section modern-section">
           <button className="modern-back-btn" onClick={backToReviewHistory}>
@@ -428,6 +481,7 @@ function PerformanceReviews() {
             </div>
           </div>
 
+          {/* Summary cards showing calculated project performance metrics */}
           <div className="summary-grid">
             <div className="summary-card">
               <span>Employee</span>
@@ -465,74 +519,80 @@ function PerformanceReviews() {
             {projectSummary.summary.performance_label}
           </div>
 
-          <div className="modern-form-card inner-form-card">
-            <div className="section-title-row">
-              <div className="section-title-icon">
-                <FolderKanban size={28} />
+          {/* Project outcome form available only to Admin and Manager users */}
+          {canManage && (
+            <div className="modern-form-card inner-form-card">
+              <div className="section-title-row">
+                <div className="section-title-icon">
+                  <FolderKanban size={28} />
+                </div>
+
+                <div>
+                  <h2>
+                    {selectedProject ? "Update Project Outcome" : "Add Project Outcome"}
+                  </h2>
+                  <p>Add or update project delivery outcomes for this employee.</p>
+                </div>
               </div>
 
-              <div>
-                <h2>{selectedProject ? "Update Project Outcome" : "Add Project Outcome"}</h2>
-                <p>Add or update project delivery outcomes for this employee.</p>
-              </div>
+              <form className="modern-form-grid" onSubmit={handleProjectSubmit}>
+                <div className="input-group">
+                  <label>Employee</label>
+                  <input
+                    type="text"
+                    name="employee"
+                    value={projectFormData.employee}
+                    onChange={handleProjectChange}
+                    readOnly
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label>Project Name</label>
+                  <input
+                    type="text"
+                    name="project"
+                    placeholder="Enter project name"
+                    value={projectFormData.project}
+                    onChange={handleProjectChange}
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label>Outcome</label>
+                  <select
+                    name="outcome"
+                    value={projectFormData.outcome}
+                    onChange={handleProjectChange}
+                  >
+                    <option value="">Select Outcome</option>
+                    <option value="Delivered Early">Delivered Early</option>
+                    <option value="Met Target">Met Target</option>
+                    <option value="Minor Delay">Minor Delay</option>
+                    <option value="Missed Deadline">Missed Deadline</option>
+                    <option value="Failed Delivery">Failed Delivery</option>
+                  </select>
+                </div>
+
+                <div className="input-group">
+                  <label>Comments</label>
+                  <input
+                    type="text"
+                    name="comments"
+                    placeholder="Enter comments"
+                    value={projectFormData.comments}
+                    onChange={handleProjectChange}
+                  />
+                </div>
+
+                <button type="submit" className="primary-action-btn">
+                  + {selectedProject ? "Update Project" : "Add Project"}
+                </button>
+              </form>
             </div>
+          )}
 
-            <form className="modern-form-grid" onSubmit={handleProjectSubmit}>
-              <div className="input-group">
-                <label>Employee</label>
-                <input
-                  type="text"
-                  name="employee"
-                  value={projectFormData.employee}
-                  onChange={handleProjectChange}
-                  readOnly
-                />
-              </div>
-
-              <div className="input-group">
-                <label>Project Name</label>
-                <input
-                  type="text"
-                  name="project"
-                  placeholder="Enter project name"
-                  value={projectFormData.project}
-                  onChange={handleProjectChange}
-                />
-              </div>
-
-              <div className="input-group">
-                <label>Outcome</label>
-                <select
-                  name="outcome"
-                  value={projectFormData.outcome}
-                  onChange={handleProjectChange}
-                >
-                  <option value="">Select Outcome</option>
-                  <option value="Delivered Early">Delivered Early</option>
-                  <option value="Met Target">Met Target</option>
-                  <option value="Minor Delay">Minor Delay</option>
-                  <option value="Missed Deadline">Missed Deadline</option>
-                  <option value="Failed Delivery">Failed Delivery</option>
-                </select>
-              </div>
-
-              <div className="input-group">
-                <label>Comments</label>
-                <input
-                  type="text"
-                  name="comments"
-                  placeholder="Enter comments"
-                  value={projectFormData.comments}
-                  onChange={handleProjectChange}
-                />
-              </div>
-
-              <button type="submit" className="primary-action-btn">
-                + {selectedProject ? "Update Project" : "Add Project"}
-              </button>
-            </form>
-          </div>
-
+          {/* Project outcome table linked to the selected employee */}
           <table className="modern-table">
             <thead>
               <tr>
@@ -540,14 +600,16 @@ function PerformanceReviews() {
                 <th>Outcome</th>
                 <th>Score</th>
                 <th>Comments</th>
-                <th>Action</th>
+                {canManage && <th>Action</th>}
               </tr>
             </thead>
 
             <tbody>
               {projectSummary.projects.map((project) => (
                 <tr key={project.id}>
-                  <td><strong>{project.project}</strong></td>
+                  <td>
+                    <strong>{project.project}</strong>
+                  </td>
                   <td>{project.outcome}</td>
                   <td>
                     <span className="rating-badge">
@@ -556,23 +618,26 @@ function PerformanceReviews() {
                     </span>
                   </td>
                   <td>{project.comments}</td>
-                  <td>
-                    <button
-                      className="modern-edit-btn"
-                      onClick={() => handleProjectEdit(project)}
-                    >
-                      <Pencil size={16} />
-                      Edit
-                    </button>
 
-                    <button
-                      className="modern-delete-btn"
-                      onClick={() => deleteProject(project.id)}
-                    >
-                      <Trash2 size={16} />
-                      Delete
-                    </button>
-                  </td>
+                  {canManage && (
+                    <td>
+                      <button
+                        className="modern-edit-btn"
+                        onClick={() => handleProjectEdit(project)}
+                      >
+                        <Pencil size={16} />
+                        Edit
+                      </button>
+
+                      <button
+                        className="modern-delete-btn"
+                        onClick={() => deleteProject(project.id)}
+                      >
+                        <Trash2 size={16} />
+                        Delete
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -583,4 +648,5 @@ function PerformanceReviews() {
   );
 }
 
+// Export component for use throughout the application.
 export default PerformanceReviews;

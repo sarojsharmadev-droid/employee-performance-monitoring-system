@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
+// Component for managing employee project outcomes and delivery performance.
 function ProjectOutcomes() {
   const [projects, setProjects] = useState([]);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -12,10 +13,12 @@ function ProjectOutcomes() {
     comments: "",
   });
 
+  // Load project outcome records when the component first renders.
   useEffect(() => {
     loadProjects();
   }, []);
 
+  // Retrieve all project outcomes from the backend API.
   const loadProjects = async () => {
     try {
       const response = await axios.get("http://127.0.0.1:8000/project-outcomes");
@@ -25,6 +28,7 @@ function ProjectOutcomes() {
     }
   };
 
+  // Update form state whenever a user changes an input field.
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -32,6 +36,7 @@ function ProjectOutcomes() {
     });
   };
 
+  // Populate the form with existing project data for editing.
   const handleEdit = (project) => {
     setSelectedProject(project);
     setFormData({
@@ -42,6 +47,7 @@ function ProjectOutcomes() {
     });
   };
 
+  // Create a new project outcome or update an existing one.
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -69,6 +75,7 @@ function ProjectOutcomes() {
     }
   };
 
+  // Remove a project outcome record and refresh the table.
   const deleteProject = async (id) => {
     try {
       await axios.delete(`http://127.0.0.1:8000/project-outcomes/${id}`);
@@ -83,6 +90,7 @@ function ProjectOutcomes() {
       <div className="form-section">
         <h2>{selectedProject ? "Update Project Outcome" : "Project Outcomes"}</h2>
 
+        {/* Form used to add or update project outcome records */}
         <form className="employee-form" onSubmit={handleSubmit}>
           <input
             type="text"
@@ -126,6 +134,7 @@ function ProjectOutcomes() {
       <div className="employee-section">
         <h2>Project Outcome List</h2>
 
+        {/* Table displaying all recorded project outcomes */}
         <table>
           <thead>
             <tr>
@@ -147,7 +156,10 @@ function ProjectOutcomes() {
                 <td>{project.score}</td>
                 <td>{project.comments}</td>
                 <td>
-                  <button className="edit-btn" onClick={() => handleEdit(project)}>
+                  <button
+                    className="edit-btn"
+                    onClick={() => handleEdit(project)}
+                  >
                     Edit
                   </button>
 
@@ -167,4 +179,5 @@ function ProjectOutcomes() {
   );
 }
 
+// Export component for use throughout the application.
 export default ProjectOutcomes;
